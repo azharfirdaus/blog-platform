@@ -7,7 +7,7 @@ import (
 
 type PostRepository interface {
 	GetByID(id int, authorID int) (*model.Post, error)
-	GetByAuthorID(authorID int) ([]model.Post, error)
+	GetByAuthorID(authorID, limit, offset int) ([]model.Post, error)
 	Create(post *model.Post) error
 	Update(post *model.Post) error
 	Delete(id int, authorID int) error
@@ -40,17 +40,18 @@ func (p *PostMySQL) GetByID(id int, authorID int) (*model.Post, error) {
 	return &post, nil
 }
 
-func (p *PostMySQL) GetByAuthorID(authorID int) ([]model.Post, error) {
+func (p *PostMySQL) GetByAuthorID(authorID, limit, offset int) ([]model.Post, error) {
 	var posts []model.Post
 
 	query := `
-		SELECT id, title, content, author_id, created_at, updated_at
-		FROM posts
-		WHERE author_id = ?
-		ORDER BY created_at DESC
-	`
+        SELECT id, title, content, author_id, created_at, updated_at
+        FROM posts
+        WHERE author_id = ?
+        ORDER BY created_at DESC
+        LIMIT ? OFFSET ?
+    `
 
-	err := p.db.Select(&posts, query, authorID)
+	err := p.db.Select(&posts, query, authorID, limit, offset)
 	if err != nil {
 		return nil, err
 	}

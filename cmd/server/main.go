@@ -32,23 +32,49 @@ func main() {
 	postHandler := handler.NewPostHandler(userRepo, postRepo, commentRepo)
 	commentHandler := handler.NewCommentHandler(userRepo, postRepo, commentRepo)
 	jwtHandler := handler.NewJWTHandler(jwtSecret)
+	postValidationHandler := handler.NewPostValidationHandler()
+	getValidationHandler := handler.NewGetValidationHandler()
+	putValidationHandler := handler.NewPutValidationHandler()
+	deleteValidationHandler := handler.NewDeleteValidationHandler()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/register", userHandler.Register)
-	mux.HandleFunc("/login", userHandler.Login)
-	mux.HandleFunc("/logout", userHandler.Logout)
 
 	mux.Handle(
-		"/posts/create",
-		jwtHandler.Protect(http.HandlerFunc(postHandler.CreatePost)),
+		"/register",
+		postValidationHandler.Validate(http.HandlerFunc(userHandler.Register)),
 	)
-	mux.HandleFunc("/posts", postHandler.GetMyPosts)
-	mux.HandleFunc("/posts/get", postHandler.GetPostByID)
-	mux.HandleFunc("/posts/update", postHandler.UpdatePost)
-	mux.HandleFunc("/posts/delete", postHandler.DeletePost)
-
-	mux.HandleFunc("/comments/create", commentHandler.CreateComment)
-	mux.HandleFunc("/comments", commentHandler.GetCommentsByPostID)
+	mux.Handle(
+		"/login",
+		postValidationHandler.Validate(http.HandlerFunc(userHandler.Login)),
+	)
+	mux.Handle(
+		"/posts/create",
+		postValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(postHandler.CreatePost))),
+	)
+	mux.Handle(
+		"/posts",
+		getValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(postHandler.GetPostsByAuthorID))),
+	)
+	mux.Handle(
+		"/posts/",
+		getValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(postHandler.GetPostByID))),
+	)
+	mux.Handle(
+		"/posts/update",
+		putValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(postHandler.UpdatePost))),
+	)
+	mux.Handle(
+		"/posts/delete",
+		deleteValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(postHandler.DeletePost))),
+	)
+	mux.Handle(
+		"/posts/:id/comments",
+		postValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(commentHandler.CreateComment))),
+	)
+	mux.Handle(
+		"/posts/:id/comments",
+		getValidationHandler.Validate(jwtHandler.Protect(http.HandlerFunc(commentHandler.GetCommentsByPostID))),
+	)
 
 	fmt.Print("Server is running on http://localhost:8080")
 	http.ListenAndServe(":8080", nil)

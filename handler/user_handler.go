@@ -31,11 +31,6 @@ func NewUserHandler(jwtSecret string, userRepo dao.UserRepository, postRepo dao.
 }
 
 func (h *UserHandler) Register(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
 	var req request.RegisterRequest
 
 	decoder := json.NewDecoder(r.Body)
@@ -74,12 +69,6 @@ func (h *UserHandler) Register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"error":"method not allowed"}`))
-		return
-	}
-
 	var req request.LoginRequest
 
 	decoder := json.NewDecoder(r.Body)
@@ -132,11 +121,4 @@ func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(fmt.Sprintf(`{"token":"%s"}`, signedToken)))
-}
-
-func (*UserHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{
-		"message": "user logged out",
-	})
 }
